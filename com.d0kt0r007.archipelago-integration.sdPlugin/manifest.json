@@ -3,22 +3,8 @@
 	"Version": "0.1.0.0",
 	"Author": "D0KT0R007",
 	"Actions": [
-		{
-			"Name": "Counter",
-			"UUID": "com.d0kt0r007.archipelago-integration.increment",
-			"Icon": "imgs/actions/counter/icon",
-			"Tooltip": "Displays a count, which increments by one on press.",
-			"PropertyInspectorPath": "ui/increment-counter.html",
-			"Controllers": [
-				"Keypad"
-			],
-			"States": [
-				{
-					"Image": "imgs/actions/counter/key",
-					"TitleAlignment": "middle"
-				}
-			]
-		}
+
+
 	],
 	"Category": "Archipelago Integration",
 	"CategoryIcon": "imgs/plugin/category-icon",
