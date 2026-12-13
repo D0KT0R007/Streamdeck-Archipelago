@@ -3,7 +3,23 @@
 	"Version": "0.1.0.0",
 	"Author": "D0KT0R007",
 	"Actions": [
-
+		{
+			"UUID": "com.d0kt0r007.archipelago-integration.port-extractor",
+			"Name": "Archipelago Port",
+			"PropertyInspectorPath": "ui/port-extractor.html",
+			"Icon": "imgs/actions/counter/icon",
+			
+			"States": [
+				{
+					"Image": "imgs/actions/counter/icon",
+					"TitleAlignment": "middle"
+				},{
+					"Image": "imgs/actions/counter/key",
+					"TitleAlignment": "middle"
+				}
+			]
+			
+		}
 
 	],
 	"Category": "Archipelago Integration",
