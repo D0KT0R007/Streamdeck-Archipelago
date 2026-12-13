@@ -1,88 +1,136 @@
-import streamDeck, { action, KeyDownEvent, SingletonAction } from "@elgato/streamdeck";
-import { setActiveSession } from "../state/session-state";
+import streamDeck, { action, KeyDownEvent, SingletonAction, WillAppearEvent, KeyAction, WillDisappearEvent } from "@elgato/streamdeck";
+import { getActiveSession, setActiveSession, subscribeToSession } from "../state/session-state";
 
 type PortExtractorSettings = {
-  mode?: "room" | "link" | "port";
-  target?: string;
+    mode?: "room" | "link" | "port";
+    target?: string;
 };
 
 @action({ UUID: "com.d0kt0r007.archipelago-integration.port-extractor" })
 export class PortExtractorAction extends SingletonAction<PortExtractorSettings> {
-  override async onKeyDown(ev: KeyDownEvent<PortExtractorSettings>): Promise<void> {
-    const { mode, target } = ev.payload.settings;
 
-    if (!mode || !target) {
-      await ev.action.showAlert();
-      streamDeck.logger.warn("No Mode or Link found")
-      return;
+    private unsubscribeSession?: () => void;
+    private readonly knownEndpoints = new Map<string, string>();
+    private readonly visibleKeys = new Map<string, KeyAction<PortExtractorSettings>>();
+
+
+    override onWillAppear(ev: WillAppearEvent<PortExtractorSettings>): void {
+        if (ev.action.isKey()) {
+            this.visibleKeys.set(ev.action.id, ev.action)
+        }
+
+        if (!this.unsubscribeSession) {
+            this.unsubscribeSession = subscribeToSession((session) => {
+                for (const keyAction of this.visibleKeys.values()) {
+                    void this.updateButtonState(keyAction, session);
+                }
+            });
+        }
+
+        const currentSession = getActiveSession();
+        for (const keyAction of this.visibleKeys.values()) {
+            void this.updateButtonState(keyAction, currentSession);
+        }
+
     }
 
-    // Hier kommt gleich die Logik je nach mode ("room", "link", "port")
+    override async onKeyDown(ev: KeyDownEvent<PortExtractorSettings>): Promise<void> {
+        const { mode, target } = ev.payload.settings;
 
-    switch (mode) {
-        case "room":{
-            const res = await fetch(target.trim());
-            streamDeck.logger.debug("HTTP Status:", res.status);
-            const html = await res.text();
-            const match = html.match(/running on ([^\s"<>]+) with port (\d{1,5})/i);
+        if (!mode || !target) {
+            await ev.action.showAlert();
+            streamDeck.logger.warn("No Mode or Link found")
+            return;
+        }
 
-            const host = match?.[1]?.trim() ?? "";
-            const port = Number(match?.[2]);
+        // Hier kommt gleich die Logik je nach mode ("room", "link", "port")
 
-            if (!host || !checkPort(port)) {
-                await ev.action.showAlert();
-                streamDeck.logger.warn("Could not parse host/port from room HTML", { host, port });
+        switch (mode) {
+            case "room": {
+                const res = await fetch(target.trim());
+                streamDeck.logger.debug("HTTP Status:", res.status);
+                const html = await res.text();
+                const match = html.match(/running on ([^\s"<>]+) with port (\d{1,5})/i);
+
+                const host = match?.[1]?.trim() ?? "";
+                const port = Number(match?.[2]);
+
+                if (!host || !this.checkPort(port)) {
+                    await ev.action.showAlert();
+                    streamDeck.logger.warn("Could not parse host/port from room HTML", { host, port });
+                    break;
+                }
+
+                this.knownEndpoints.set(ev.action.id, `${host}:${port}`);
+                setActiveSession(host, port);
+                await ev.action.showOk();
+                streamDeck.logger.info("Active Session set to host: ", host, " and port: ", port);
                 break;
             }
+            case "link": {
+                const cleaned = target.trim().replace(/^https?:\/\//i, "").split("/")[0];
+                const [hostPart, portPart] = cleaned.split(":");
+                const host = hostPart?.trim() ?? "";
+                const port = Number(portPart);
+                if (this.checkPort(port) && Boolean(host)) {
+                    this.knownEndpoints.set(ev.action.id, `${host}:${port}`);
+                    setActiveSession(host, port)
+                    await ev.action.showOk();
+                    streamDeck.logger.info("Active Session set to host: ", host, " and port: ", port);
+                }
+                else {
+                    await ev.action.showAlert();
+                    streamDeck.logger.warn("Port out of Range or Host empty")
+                }
 
-            setActiveSession(host,port);
-            await ev.action.showOk();
-            streamDeck.logger.info("Active Session set to host: ",host," and port: ",port);
-            break;
-        }
-        case "link":{
-            const cleaned = target.trim().replace(/^https?:\/\//i, "").split("/")[0];
-            const [hostPart, portPart] = cleaned.split(":");
-            const host = hostPart?.trim() ?? "";
-            const port = Number(portPart);
-            if(checkPort(port)&& Boolean(host)){
-                setActiveSession(host,port)
-                await ev.action.showOk();
-                streamDeck.logger.info("Active Session set to host: ",host," and port: ",port);
+
+                break;
             }
-            else{
+            case "port": {
+                const port = Number(target);
+                if (this.checkPort(port)) {
+                    const host = "archipelago.gg";
+                    this.knownEndpoints.set(ev.action.id, `${host}:${port}`);
+                    setActiveSession(host, port);
+                    await ev.action.showOk();
+                    streamDeck.logger.info("Active Session set to host: ", host, " and port: ", port);
+                } else {
+                    await ev.action.showAlert();
+                    streamDeck.logger.warn("Port out of Range");
+                }
+                break;
+            }
+            default: {
                 await ev.action.showAlert();
-                streamDeck.logger.warn("Port out of Range or Host empty")
+                streamDeck.logger.warn("Unknown Mode");
+                break;
             }
+        }
 
-
-            break;
-        }
-        case "port":{
-            if(checkPort(Number(target))){
-                setActiveSession("archipelago.gg",Number(target))
-                await ev.action.showOk();
-                streamDeck.logger.info("Active Session set to host: ","archipelago.gg"," and port: ",Number(target));
-            }
-            else{
-                await ev.action.showAlert();
-                streamDeck.logger.warn("Port out of Range")
-            }
-            break;
-        }
-        default:{
-            await ev.action.showAlert();
-            streamDeck.logger.warn("Unknown Mode")
-            break;
-        }
     }
 
-function checkPort(port:number):boolean{
-    if (1<=port&&port<=65535){
-        return true
+    override onWillDisappear(ev: WillDisappearEvent<PortExtractorSettings>): Promise<void> | void {
+        this.visibleKeys.delete(ev.action.id)
     }
-    else{ return false }
+
+    private async updateButtonState(
+        targetAction: WillAppearEvent<PortExtractorSettings>["action"],
+        session: { host: string; port: number }
+    ): Promise<void> {
+        if (!targetAction.isKey()) {
+            return;
+        }
+
+        const expected = this.knownEndpoints.get(targetAction.id);
+        const hasSession = Boolean(session.host && session.port > 0);
+        const isActive = Boolean(hasSession && expected && `${session.host}:${session.port}` === expected);
+
+        await targetAction.setState(isActive ? 1 : 0);
+    }
+
+    private checkPort(port: number): boolean {
+        return Number.isInteger(port) && 1 <= port && port <= 65535;
+    }
+
 }
 
-  }
-}

@@ -1,23 +1,34 @@
-export type SessionType={
-    "host":string
-    "port":number
+export type SessionType = {
+    "host": string
+    "port": number
 }
 
-const activeSession:SessionType ={
-            "host":"",
-            "port":0  
-            }
+type SessionListener = (session: SessionType) => void;
 
-export function setActiveSession(host:string,port:number){
-    activeSession.host=host
-    activeSession.port=port
-    onSessionChange()
+const activeSession: SessionType = {
+    "host": "",
+    "port": 0
 }
 
-export function getActiveSession():SessionType{
-    return {...activeSession}
+const listeners = new Set<SessionListener>();
+
+
+
+export function setActiveSession(host: string, port: number): void {
+    activeSession.host = host
+    activeSession.port = port
+
+    for (const listener of listeners) {
+        listener(getActiveSession());
+    }
 }
 
-function onSessionChange(){
-
+export function getActiveSession(): SessionType {
+    return { ...activeSession };
 }
+
+export function subscribeToSession(listener: SessionListener): () => void {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+}
+

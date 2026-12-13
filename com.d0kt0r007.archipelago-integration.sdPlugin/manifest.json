@@ -8,19 +8,18 @@
 			"Name": "Archipelago Port",
 			"PropertyInspectorPath": "ui/port-extractor.html",
 			"Icon": "imgs/actions/AP/AP_logo_gray",
-			
+			"DisableAutomaticStates": true,
 			"States": [
 				{
 					"Image": "imgs/actions/AP/AP_logo_gray",
 					"TitleAlignment": "middle"
-				},{
+				},
+				{
 					"Image": "imgs/actions/AP/AP_logo_bunt",
 					"TitleAlignment": "middle"
 				}
 			]
-			
 		}
-
 	],
 	"Category": "Archipelago Integration",
 	"CategoryIcon": "imgs/actions/AP/AP_logo_gray",
