@@ -7,14 +7,14 @@
 			"UUID": "com.d0kt0r007.archipelago-integration.port-extractor",
 			"Name": "Archipelago Port",
 			"PropertyInspectorPath": "ui/port-extractor.html",
-			"Icon": "imgs/actions/counter/icon",
+			"Icon": "imgs/actions/AP/AP_logo_gray",
 			
 			"States": [
 				{
-					"Image": "imgs/actions/counter/icon",
+					"Image": "imgs/actions/AP/AP_logo_gray",
 					"TitleAlignment": "middle"
 				},{
-					"Image": "imgs/actions/counter/key",
+					"Image": "imgs/actions/AP/AP_logo_bunt",
 					"TitleAlignment": "middle"
 				}
 			]
@@ -23,7 +23,7 @@
 
 	],
 	"Category": "Archipelago Integration",
-	"CategoryIcon": "imgs/plugin/category-icon",
+	"CategoryIcon": "imgs/actions/AP/AP_logo_gray",
 	"CodePath": "bin/plugin.js",
 	"Description": "Integration for Archipelago Players",
 	"Icon": "imgs/plugin/marketplace",
