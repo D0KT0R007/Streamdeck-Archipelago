@@ -1,0 +1,45 @@
+name: Build & Release Stream Deck Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Abhängigkeiten installieren & bauen
+        run: |
+          npm ci
+          npm run build
+
+      # NEU: Debug-Modus nur für das Release-Paket ausschalten
+      - name: Debug in manifest.json deaktivieren
+        run: |
+          MANIFEST="com.d0kt0r007.archipelago-integration.sdPlugin/manifest.json"
+          jq '.Nodejs.Debug = "disabled"' "$MANIFEST" > manifest.tmp && mv manifest.tmp "$MANIFEST"
+
+      - name: Plugin packen
+        run: |
+          npm install -g @elgato/cli@latest
+          streamdeck pack com.d0kt0r007.archipelago-integration.sdPlugin --output ./dist
+
+      - name: Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ./dist/*.streamDeckPlugin
+          generate_release_notes: true
