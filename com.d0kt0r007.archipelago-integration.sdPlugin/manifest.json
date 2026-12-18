@@ -5,9 +5,26 @@
 	"Actions": [
 		{
 			"UUID": "com.d0kt0r007.archipelago-integration.port-extractor",
-			"Name": "Archipelago Port",
+			"Name": "Archipelago Profile",
 			"PropertyInspectorPath": "ui/port-extractor.html",
 			"Icon": "imgs/actions/AP/AP_logo_gray",
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/AP/AP_logo_gray",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/AP/AP_logo_bunt",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"UUID": "com.d0kt0r007.archipelago-integration.port-show",
+			"Name": "Archipelago Port",
+			"Icon": "imgs/actions/AP/AP_logo_gray",
+			"UserTitleEnabled": false,
 			"DisableAutomaticStates": true,
 			"States": [
 				{
