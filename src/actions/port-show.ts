@@ -1,5 +1,6 @@
-import { action, SingletonAction, KeyAction, WillAppearEvent, WillDisappearEvent, KeyDownEvent } from "@elgato/streamdeck";
+import streamDeck, { action, SingletonAction, KeyAction, WillAppearEvent, WillDisappearEvent, KeyDownEvent } from "@elgato/streamdeck";
 import { getActiveSession, subscribeToSession, SessionType } from "../state/session-state";
+import { copyToClipboard } from "../utils/clipboard";
 
 
 type PortShowSettings = {
@@ -29,7 +30,20 @@ export class PortShowAction extends SingletonAction<PortShowSettings> {
 
     }
 
+    override onKeyDown(ev: KeyDownEvent<PortShowSettings>): Promise<void> | void {
+        const session = getActiveSession();
+        if (!session.port || session.port <= 0) {
+            streamDeck.logger.error("No Port Chosen or Found");
+            ev.action.showAlert();
+            return;
+        } else {
+            const portText = String(session.port);
+            copyToClipboard(portText);
+            streamDeck.logger.info("Copied port to Clipboard")
+            ev.action.showOk();
 
+        }
+    }
 
     override onWillDisappear(ev: WillDisappearEvent<PortShowSettings>): Promise<void> | void {
         this.visibleKeys.delete(ev.action.id);
